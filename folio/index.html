@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Folio" />
+  <meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <title>Folio</title>
+  <link rel="stylesheet" href="./styles/app.css" />
+  <script>
+    if (typeof Promise.withResolvers !== 'function') {
+      Promise.withResolvers = function () {
+        let resolve, reject;
+        const promise = new Promise(function (res, rej) {
+          resolve = res;
+          reject = rej;
+        });
+        return { promise, resolve, reject };
+      };
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-root home-active">
+    <!-- Serene Home / Library Start Page (zero typed text, shown immediately on launch) -->
+    <section id="homeView" class="home-view">
+      <header class="home-header">
+        <div class="glass-pill home-filters" id="homeFilters">
+          <button class="filter-chip active" data-filter="all" id="homeFilterAll" aria-label="All Notes" title="All Notes"></button>
+          <button class="filter-chip" data-filter="starred" id="homeFilterStarred" aria-label="Starred" title="Starred"></button>
+          <button class="filter-chip" data-filter="pdf" id="homeFilterPdf" aria-label="PDFs" title="PDF Notes"></button>
+          <button class="filter-chip" data-filter="audio" id="homeFilterAudio" aria-label="Audio" title="Audio Notes"></button>
+          <button class="filter-chip" data-filter="linked" id="homeFilterLinked" aria-label="Linked" title="Linked Notes"></button>
+          <button class="filter-chip" data-filter="trash" id="homeFilterTrash" aria-label="Trash" title="30-Day Trash"></button>
+        </div>
+
+        <div class="glass-pill home-actions">
+          <button class="icon-btn" id="homeBtnGraph" aria-label="Mind Graph" title="Visual Mind Graph"></button>
+          <button class="icon-btn" id="homeBtnPdf" aria-label="Import PDF" title="Import PDF"></button>
+          <button class="icon-btn home-new-btn" id="homeBtnNew" aria-label="New Note" title="New Note"></button>
+        </div>
+      </header>
+
+      <div class="home-subbar">
+        <div class="home-strip" id="homeBadgeStrip"></div>
+        <div class="home-strip" id="homeNotebookStrip"></div>
+      </div>
+
+      <div class="home-grid-scroll">
+        <div class="home-grid" id="homeGrid"></div>
+      </div>
+
+      <footer class="home-footer">
+        <div class="glass-pill home-footer-pill">
+          <button class="icon-btn" id="homeBtnVaultExport" aria-label="Export Vault" title="Export Backup (.folio.json)"></button>
+          <button class="icon-btn" id="homeBtnVaultImport" aria-label="Import Vault" title="Restore Backup (.folio.json)"></button>
+          <button class="icon-btn" id="homeBtnFolderSync" aria-label="Folder Sync" title="Sync to Local Folder"></button>
+          <span class="pill-divider"></span>
+          <button class="icon-btn" id="homeBtnTheme" aria-label="Theme" title="Toggle Light / Dark UI"></button>
+        </div>
+        <div class="home-storage-wrap" title="Local Storage">
+          <div class="storage-meter-bar"><div class="storage-meter-fill" id="homeStorageFill" style="width:6%"></div></div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Ultra-Clean Editor Top Bar: only 2 calm floating pills (8 controls total!) -->
+    <header class="top-bar editor-only" id="topBar">
+      <div class="glass-pill top-group">
+        <button class="icon-btn" id="btnHome" aria-label="Library" title="Back to Library"></button>
+        <span class="pill-divider"></span>
+        <button class="icon-btn" id="btnUndo" aria-label="Undo" title="Undo (2-finger tap)" disabled></button>
+        <button class="icon-btn" id="btnRedo" aria-label="Redo" title="Redo (3-finger tap)" disabled></button>
+      </div>
+
+      <div class="glass-pill top-group">
+        <button class="chip-btn page-counter" id="pageCounter" title="Pages & Reorder">1/1</button>
+        <span class="pill-divider"></span>
+        <button class="icon-btn" id="btnAudioRecord" aria-label="Record Audio" title="Ink-Synced Audio"></button>
+        <button class="icon-btn" id="btnInsertMenu" aria-label="Insert" title="Insert & Link"></button>
+        <button class="icon-btn" id="btnPageSettings" aria-label="More" title="Tools, Paper & Export"></button>
+      </div>
+    </header>
+
+    <!-- Focus mode exit floating micro-pill -->
+    <button class="icon-btn glass-pill focus-exit-pill hidden" id="btnFocusExit" aria-label="Exit Focus Mode" title="Exit Focus Mode"></button>
+
+    <!-- Quick Recent Notes Thumbnail Tab Strip (opt-in from ••• menu) -->
+    <div class="recent-strip glass-pill hidden editor-only" id="recentStrip"></div>
+
+    <!-- Ink-synced audio playback capsule (only shown when recording or note has audio) -->
+    <div class="audio-capsule glass-pill hidden editor-only" id="audioCapsule">
+      <button class="icon-btn audio-play-btn" id="btnAudioPlay" aria-label="Play Audio" title="Play / Pause"></button>
+      <canvas class="audio-waveform hidden" id="audioWaveform" width="64" height="24"></canvas>
+      <div class="audio-track-wrap">
+        <input type="range" class="audio-scrubber" id="audioScrubber" min="0" max="100" step="0.05" value="0" aria-label="Audio Position" />
+        <div class="audio-ticks" id="audioTicks"></div>
+      </div>
+      <div class="audio-clip-dots" id="audioClipDots"></div>
+      <span class="audio-time" id="audioTime">00:00</span>
+      <button class="chip-btn" id="btnAudioTapSeek" aria-label="Tap Stroke to Seek" title="Tap Ink to Jump Audio"></button>
+      <button class="chip-btn" id="btnAudioSpeed" aria-label="Playback Speed" title="Speed">1x</button>
+      <button class="icon-btn danger-subtle" id="btnAudioDelete" aria-label="Delete Audio" title="Remove Recording"></button>
+    </div>
+
+    <!-- Main workspace viewport -->
+    <main class="workspace editor-only" id="workspace">
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="staticCanvas" class="ink-canvas"></canvas>
+        <canvas id="activeCanvas" class="ink-canvas overlay-canvas"></canvas>
+        <div id="portalLayer" class="portal-layer"></div>
+
+        <!-- Full Lasso overlay -->
+        <div id="lassoOverlay" class="lasso-overlay hidden">
+          <div class="lasso-box" id="lassoBox">
+            <div class="lasso-rotate-stalk"></div>
+            <div class="lasso-handle rotate-handle" id="lassoRotateHandle" title="Rotate"></div>
+            <div class="lasso-handle scale-handle" id="lassoScaleHandle" title="Scale W/H"></div>
+          </div>
+          <div class="lasso-pill glass-pill" id="lassoActions">
+            <button class="icon-btn" id="btnLassoThinner" aria-label="Thinner" title="Thinner"></button>
+            <button class="icon-btn" id="btnLassoThicker" aria-label="Thicker" title="Thicker"></button>
+            <button class="icon-btn" id="btnLassoCopy" aria-label="Copy" title="Copy"></button>
+            <button class="icon-btn" id="btnLassoSticker" aria-label="Save Sticker" title="Save Sticker"></button>
+            <button class="icon-btn" id="btnLassoToNote" aria-label="Extract to Note" title="Turn into Linked Note"></button>
+            <button class="icon-btn" id="btnLassoDuplicate" aria-label="Duplicate" title="Duplicate"></button>
+            <button class="icon-btn" id="btnLassoRecolor" aria-label="Recolor" title="Recolor"></button>
+            <button class="icon-btn danger-subtle" id="btnLassoDelete" aria-label="Delete" title="Delete"></button>
+          </div>
+        </div>
+
+        <!-- Virtual Rotatable Straightedge Ruler -->
+        <div class="virtual-ruler glass-panel hidden" id="virtualRuler"></div>
+
+        <!-- Corner Minimap Radar (only shown on expandable canvas) -->
+        <div class="minimap-wrap glass-panel hidden" id="minimapWrap">
+          <canvas id="minimapCanvas" width="110" height="90"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- Side-by-side Split View Reference Pane -->
+    <aside class="split-pane glass-panel hidden editor-only" id="splitPane">
+      <div class="split-header">
+        <button class="icon-btn" id="btnSplitPrev" aria-label="Prev Page"></button>
+        <span class="page-counter" id="splitPageCounter">1/1</span>
+        <button class="icon-btn" id="btnSplitNext" aria-label="Next Page"></button>
+        <button class="icon-btn" id="btnSplitClose" aria-label="Close Split View"></button>
+      </div>
+      <div class="split-canvas-wrap">
+        <canvas id="splitCanvas"></canvas>
+      </div>
+    </aside>
+
+    <!-- Auto-Advancing Zoom Box Writing Loupe -->
+    <section class="zoom-box-panel glass-panel hidden editor-only" id="zoomBoxPanel">
+      <div class="zoom-box-hud">
+        <button class="icon-btn" id="btnZoomBoxReturn" aria-label="New Line" title="Return to Line Start"></button>
+        <button class="icon-btn" id="btnZoomBoxAdvance" aria-label="Advance" title="Advance Forward"></button>
+        <button class="icon-btn" id="btnZoomBoxClose" aria-label="Close Zoom Box"></button>
+      </div>
+      <canvas class="zoom-box-canvas" id="zoomBoxCanvas"></canvas>
+    </section>
+
+    <!-- Calm Apple PencilKit Bottom Tool Dock: ONLY 6 core tools + active color dot + collapse -->
+    <aside class="tool-dock glass-pill edge-bottom editor-only" id="toolDock">
+      <button class="icon-btn dock-grip-btn" id="btnDockGrip" aria-label="Move Dock" title="Drag to Edge"></button>
+
+      <div class="dock-tools" id="dockTools">
+        <button class="tool-btn active" data-tool="pen" id="toolPen" aria-label="Pen" title="Pen"></button>
+        <button class="tool-btn" data-tool="fountain" id="toolFountain" aria-label="Fountain Pen" title="Fountain Pen"></button>
+        <button class="tool-btn" data-tool="pencil" id="toolPencil" aria-label="Pencil" title="Pencil"></button>
+        <button class="tool-btn" data-tool="highlighter" id="toolHighlighter" aria-label="Highlighter" title="Highlighter"></button>
+        <button class="tool-btn" data-tool="eraser" id="toolEraser" aria-label="Eraser" title="Eraser"></button>
+        <button class="tool-btn" data-tool="lasso" id="toolLasso" aria-label="Lasso" title="Lasso Select"></button>
+      </div>
+
+      <span class="pill-divider dock-sep"></span>
+
+      <!-- Compact contextual trigger: active color dot OR eraser mode icon -->
+      <div class="dock-compact-controls">
+        <button class="ink-dot-trigger" id="btnInkMenu" aria-label="Ink & Brush Options" title="Ink, Width & Brushes">
+          <span class="ink-dot-fill" id="inkDotFill"></span>
+        </button>
+        <button class="icon-btn mini-toggle hidden" id="btnEraserMode" aria-label="Eraser Mode" title="Whole / Precision / Highlighter Eraser"></button>
+        <button class="icon-btn mini-toggle hidden" id="btnAutoDeselectEraser" aria-label="Auto Return" title="Auto-Return to Pen After Erase"></button>
+      </div>
+
+      <button class="icon-btn dock-collapse-btn" id="btnDockCollapse" aria-label="Collapse Dock" title="Minimize Dock"></button>
+    </aside>
+
+    <!-- Popover: Ink, Extra Brushes, Width, Line Style, Shape Snap/Fill & Favorites (opened by color dot on dock) -->
+    <div class="popover-panel ink-popover glass-panel hidden" id="inkPopover">
+      <div class="pop-section">
+        <div class="ink-brushes-row" id="extraBrushes">
+          <button class="tool-btn" data-tool="ballpoint" id="toolBallpoint" aria-label="Ballpoint" title="Ballpoint"></button>
+          <button class="tool-btn" data-tool="brush" id="toolBrush" aria-label="Brush" title="Brush"></button>
+          <button class="tool-btn" data-tool="laser" id="toolLaser" aria-label="Laser" title="Laser Pointer"></button>
+          <button class="tool-btn" data-tool="frame" id="toolFrame" aria-label="Frame" title="Visual Frame"></button>
+        </div>
+      </div>
+
+      <div class="pop-section">
+        <div class="ink-style-row">
+          <div class="width-presets" id="widthPresets">
+            <button class="width-dot" data-size="2" aria-label="Fine" title="Fine"><span style="width:5px;height:5px"></span></button>
+            <button class="width-dot active" data-size="4.5" aria-label="Medium" title="Medium"><span style="width:9px;height:9px"></span></button>
+            <button class="width-dot" data-size="9" aria-label="Bold" title="Bold"><span style="width:14px;height:14px"></span></button>
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="icon-btn mini-toggle" id="btnLineStyle" aria-label="Line Style" title="Solid / Dashed / Dotted"></button>
+            <button class="icon-btn mini-toggle active" id="btnShapeSnap" aria-label="Shape Snap" title="Hold to Snap Shapes"></button>
+            <button class="icon-btn mini-toggle" id="btnShapeFill" aria-label="Shape Fill" title="Shape Fill"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pop-section">
+        <div class="ink-colors-row">
+          <div class="color-swatches" id="colorSwatches"></div>
+          <label class="custom-color-wrap" title="Custom Color" aria-label="Custom Color">
+            <input type="color" id="inputCustomColor" value="#1c1d21" />
+            <span class="custom-color-ring" id="customColorRing"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="pop-section">
+        <div class="fav-pens" id="favoritePens"></div>
+      </div>
+    </div>
+
+    <!-- Popover: Insert & Link Menu (opened by + button) -->
+    <div class="popover-panel glass-panel hidden" id="insertPopover">
+      <div class="pop-action-grid">
+        <button class="pop-tile-btn" id="btnAddPage" title="Add Blank Page"></button>
+        <button class="pop-tile-btn" id="btnInsertImage" title="Insert Image"></button>
+        <button class="pop-tile-btn" id="btnImportPdf" title="New Note from PDF"></button>
+        <button class="pop-tile-btn" id="btnAppendPdf" title="Append PDF Pages"></button>
+        <button class="pop-tile-btn" id="btnStickersToggle" title="Visual Stickers"></button>
+        <button class="pop-tile-btn" id="btnPortalLink" title="Link Another Note"></button>
+        <button class="pop-tile-btn" id="btnBacklinks" title="Incoming Backlinks"></button>
+        <button class="pop-tile-btn" id="btnConnectFrames" title="Connect Last 2 Frames"></button>
+        <button class="pop-tile-btn" id="btnGraphView" title="Mind Graph"></button>
+      </div>
+    </div>
+
+    <!-- Popover: More Tools, Paper, Templates, Badges & Exports (opened by ••• button) -->
+    <div class="popover-panel glass-panel hidden" id="pagePopover">
+      <!-- Quick editor tools tucked cleanly away from the top bar -->
+      <div class="pop-section">
+        <div class="pop-tools-row">
+          <button class="icon-btn" id="btnStarNote" aria-label="Star" title="Star Note"></button>
+          <button class="icon-btn" id="btnPencilOnly" aria-label="Palm Rejection" title="Pencil-Only Palm Rejection"></button>
+          <button class="icon-btn" id="btnRulerToggle" aria-label="Ruler" title="Straightedge Ruler"></button>
+          <button class="icon-btn" id="btnZoomBoxToggle" aria-label="Zoom Box" title="Zoom Writing Loupe"></button>
+          <button class="icon-btn" id="btnSplitView" aria-label="Split View" title="Split Reference View"></button>
+          <button class="icon-btn" id="btnFocusMode" aria-label="Focus Mode" title="Focus Mode"></button>
+          <button class="icon-btn" id="btnRecentTabs" aria-label="Recent Tabs" title="Recent Notes Strip"></button>
+        </div>
+        <div class="pop-zoom-row">
+          <button class="icon-btn" id="btnNavBack" aria-label="Back" title="Previous Linked Note" disabled></button>
+          <button class="icon-btn" id="btnNavForward" aria-label="Forward" title="Next Linked Note" disabled></button>
+          <span class="pill-divider"></span>
+          <button class="icon-btn" id="btnZoomOut" aria-label="Zoom Out" title="Zoom Out"></button>
+          <button class="chip-btn" id="btnZoomReset" aria-label="Reset Zoom" title="Fit Width">100%</button>
+          <button class="icon-btn" id="btnZoomIn" aria-label="Zoom In" title="Zoom In"></button>
+          <button class="icon-btn" id="btnFitAll" aria-label="Fit All Ink" title="Fit All Ink"></button>
+        </div>
+      </div>
+
+      <div class="pop-section">
+        <div class="pop-row-label" id="lblPaper"></div>
+        <div class="paper-swatches" id="paperThemeSwatches"></div>
+      </div>
+      <div class="pop-section">
+        <div class="pop-row-between">
+          <span class="pop-row-label" id="lblTemplate"></span>
+          <div style="display:flex;gap:4px">
+            <button class="chip-btn" id="btnTplScope" title="Apply to All / This Page">ALL</button>
+            <button class="icon-btn mini-toggle" id="btnImportCustomTpl" title="Import Custom Template Image"></button>
+          </div>
+        </div>
+        <div class="template-grid" id="templateGrid"></div>
+      </div>
+      <div class="pop-section">
+        <div class="pop-row-between">
+          <span class="pop-row-label" id="lblLayout"></span>
+          <button class="chip-btn" id="btnScrollMode" title="Vertical Scroll / Horizontal Flip"></button>
+        </div>
+        <div class="layout-row" id="layoutRow"></div>
+      </div>
+      <div class="pop-section">
+        <div class="pop-row-label" id="lblBadge"></div>
+        <div class="badge-picker-colors" id="badgeColors"></div>
+        <div class="badge-picker-icons" id="badgeIcons"></div>
+      </div>
+      <div class="pop-section">
+        <div class="pop-row-between">
+          <span class="pop-row-label" id="lblTags"></span>
+          <button class="icon-btn mini-toggle" id="btnSaveTagStamp" title="Save Symbol Tag"></button>
+        </div>
+        <div class="tag-pad-row">
+          <canvas id="tagStampPad" class="tag-stamp-pad" width="64" height="64"></canvas>
+          <div class="assigned-tags-row" id="assignedTagsRow"></div>
+        </div>
+      </div>
+      <div class="pop-section pop-export-row">
+        <button class="action-icon-pill" id="btnExportPdf" title="Export Vector PDF"></button>
+        <button class="action-icon-pill" id="btnExportSinglePdf" title="Export Current Page PDF"></button>
+        <button class="action-icon-pill" id="btnExportExcalidraw" title="Export Excalidraw"></button>
+        <button class="action-icon-pill" id="btnExportSvg" title="Export SVG"></button>
+        <button class="action-icon-pill" id="btnExportPng" title="Export PNG"></button>
+        <button class="action-icon-pill" id="btnExportPngAlpha" title="Export Transparent PNG"></button>
+        <button class="action-icon-pill" id="btnDeleteCurrentPage" title="Delete Current Page"></button>
+      </div>
+    </div>
+
+    <!-- Popover: Visual Link Picker & Backlinks -->
+    <div class="popover-panel glass-panel hidden" id="linksPopover">
+      <div class="pop-header-icons">
+        <span class="pop-title-icon" id="linksPopoverIcon"></span>
+        <button class="icon-btn" id="btnNewLinkedNote" aria-label="Create Linked Note" title="New Linked Note + Portal"></button>
+        <button class="icon-btn" id="btnOpenGraphFromPop" aria-label="Graph View" title="Open Mind Graph"></button>
+      </div>
+      <div class="visual-picker-grid" id="linksPickerGrid"></div>
+    </div>
+
+    <!-- Popover: Reusable Visual Stickers Tray -->
+    <div class="popover-panel glass-panel hidden" id="stickersPopover">
+      <div class="pop-header-icons">
+        <span class="pop-title-icon" id="stickersIcon"></span>
+      </div>
+      <div class="stickers-grid" id="stickersGrid"></div>
+    </div>
+
+    <!-- Visual Page Grid & Drag-to-Reorder + PDF Outline Modal -->
+    <div class="modal-backdrop hidden" id="pageGridModal">
+      <div class="page-grid-sheet glass-panel">
+        <div class="pop-header-icons">
+          <div style="display:flex;gap:6px">
+            <button class="filter-chip active" id="btnTabPages" title="Page Grid"></button>
+            <button class="filter-chip" id="btnTabOutline" title="PDF Outline"></button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="icon-btn" id="btnPageGridAdd" aria-label="Add Page"></button>
+            <button class="icon-btn" id="btnPageGridClose" aria-label="Close"></button>
+          </div>
+        </div>
+        <div class="page-grid-container" id="pageGridContainer"></div>
+        <div class="page-outline-container hidden" id="pageOutlineContainer"></div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Obsidian-Style Visual Mind Graph -->
+    <div class="graph-modal hidden" id="graphModal">
+      <canvas id="graphCanvas" class="graph-canvas"></canvas>
+      <div class="graph-hud top-left glass-pill">
+        <button class="icon-btn" id="btnGraphClose" aria-label="Close Graph" title="Close Graph"></button>
+        <button class="icon-btn" id="btnGraphReset" aria-label="Center Graph" title="Fit Graph"></button>
+        <button class="icon-btn active" id="btnGraphClusterEdges" aria-label="Show Badge Clusters" title="Toggle Cluster Threads"></button>
+        <button class="chip-btn" id="btnGraphDepth" aria-label="Hop Depth" title="Local Neighborhood Depth">∞</button>
+        <button class="icon-btn" id="btnGraphLinkMode" aria-label="Link Drag Mode" title="Drag Node → Node to Link"></button>
+        <button class="icon-btn" id="btnGraphUnpin" aria-label="Unpin Layout" title="Auto-Arrange All Nodes"></button>
+      </div>
+    </div>
+
+    <!-- Hidden non-text file pickers -->
+    <input type="file" id="filePdfInput" accept="application/pdf,.pdf" multiple hidden />
+    <input type="file" id="fileAppendPdfInput" accept="application/pdf,.pdf" hidden />
+    <input type="file" id="fileImageInput" accept="image/*" hidden />
+    <input type="file" id="fileTemplateInput" accept="image/*" hidden />
+    <input type="file" id="fileVaultInput" accept="application/json,.json,.folio" hidden />
+
+    <div class="visual-toast glass-pill hidden" id="visualToast"></div>
+  </div>
+
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

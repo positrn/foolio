@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#faf6eb"/>
+      <stop offset="100%" stop-color="#ebe4d3"/>
+    </linearGradient>
+    <linearGradient id="nib" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Subtle dot grid -->
+  <g fill="#5e4d34" fill-opacity="0.16">
+    <circle cx="128" cy="128" r="5"/><circle cx="256" cy="128" r="5"/><circle cx="384" cy="128" r="5"/>
+    <circle cx="128" cy="256" r="5"/><circle cx="256" cy="256" r="5"/><circle cx="384" cy="256" r="5"/>
+    <circle cx="128" cy="384" r="5"/><circle cx="256" cy="384" r="5"/><circle cx="384" cy="384" r="5"/>
+  </g>
+  <!-- Flowing ink stroke -->
+  <path d="M110 356 C165 310, 200 378, 265 335 C315 302, 345 342, 402 315" fill="none" stroke="#1c1d21" stroke-width="20" stroke-linecap="round"/>
+  <!-- Stylized Apple Pencil / Fountain nib -->
+  <g transform="translate(268 188) rotate(-42)">
+    <rect x="-26" y="-120" width="52" height="175" rx="20" fill="url(#nib)"/>
+    <polygon points="-26,55 26,55 0,118" fill="#1e293b"/>
+    <circle cx="0" cy="118" r="5" fill="#1e293b"/>
+    <rect x="-26" y="-92" width="52" height="12" fill="#93c5fd" fill-opacity="0.55"/>
+  </g>
+</svg>
